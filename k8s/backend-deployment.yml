@@ -38,6 +38,9 @@ spec:
           initialDelaySeconds: 30
           timeoutSeconds: 10
         env:
+          # Not a secret: change this to the real frontend URL when you deploy
+          - name: FRONTEND_URL
+            value: "http://localhost:5173"
           - name: MONGO_URI
             valueFrom:
               secretKeyRef:

@@ -5,7 +5,7 @@ const loginChecks = [
     .notEmpty()
     .withMessage("Email is required")
     .trim()
-    .normalizeEmail()
+    .toLowerCase()
     .isEmail()
     .withMessage("Please provide a valid email address"),
   body("password")

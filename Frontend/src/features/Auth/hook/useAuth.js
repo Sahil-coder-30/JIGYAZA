@@ -1,6 +1,7 @@
 import { useDispatch } from "react-redux";
 import { setUser, setLoading, setError } from "../auth.slice";
 import { login, register, getMe, verifyOtp, resendOtp, forgetPassword, resetPassword, logout, checkAutoVerify as checkAutoVerifyApi, verifyEmailLink, sendCreatePasswordOtp, createPassword } from "../services/auth.api";
+import { disconnectSocket } from "../../chat/service/chat.socket";
 
 export const useAuth = () => {
   const dispatch = useDispatch();
@@ -126,6 +127,7 @@ export const useAuth = () => {
     } catch (error) {
       dispatch(setError(error.message || "Failed to logout"));
     } finally {
+      disconnectSocket();
       dispatch(setUser(null)); 
       dispatch(setLoading(false));
     }
