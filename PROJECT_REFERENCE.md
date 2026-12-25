@@ -34,7 +34,10 @@ JIGYAZA/
 │       │   ├── db.js              # Mongoose connect
 │       │   └── dgCache.js         # ioredis client with event listeners
 │       ├── controller/
-│       │   ├── authController.js  # All auth logic (register, login, verify, OTP, reset, logout)
+│       │   ├── authController.js  # Register, login, getMe, logout
+│       │   ├── verifyController.js   # Email link, OTP verification, resend
+│       │   ├── passwordController.js # Forgot, reset and create password
+│       │   ├── googleController.js   # Google OAuth callback
 │       │   └── chatController.js  # Chat CRUD + message flow + AI call
 │       ├── middleware/
 │       │   ├── auth.middleware.js # JWT verify + Redis blacklist check (identifyUser)
@@ -124,7 +127,7 @@ JIGYAZA/
 - `PORT` is read from `.env`
 
 ### 3.2 Express App (`src/app.js`)
-- **CORS**: `origin: 'http://localhost:5173'`, `credentials: true`
+- **CORS**: `origin: FRONTEND_URL`, `credentials: true`
 - **Middleware**: `cookieParser`, `express.json`, `morgan('dev')`
 - **Special route**: `GET /verify` → `authVerifyController` (for email-link verification)
 - **API prefixes**: `/api/auth` and `/api/chats`
@@ -208,7 +211,7 @@ Also available as `GET /verify` directly on the root app (for email links).
 - Server waits for Redis `ready` event before accepting requests
 
 ### 3.9 Socket.io
-- Initialized on the HTTP server (CORS: `localhost:5173`, credentials enabled)
+- Initialized on the HTTP server (CORS: `FRONTEND_URL`, credentials enabled); handshake is checked by `identifyUser`
 - Integrated into backend chat controllers for real-time background streaming
 - Emits events `chat_thinking` (thinking logs), `chat_chunk` (token streams), `chat_done` (final completion), and `chat_error`
 - `getIo()` / `getId()` accessors available to retrieve the server instance for broadcasting
@@ -286,6 +289,7 @@ Actions: createNewChat, createNewMessage, appendTokenToLastMessage, updateLastMe
 PORT=
 MONGO_URI=
 JWT_SECRET=
+FRONTEND_URL=
 REDIS_HOST=
 REDIS_PORT=
 REDIS_PASSWORD=
@@ -345,6 +349,7 @@ GOOGLE_APP_PASSWORD=  # Gmail App Password (not account password)
 ```bash
 # Backend (runs with nodemon)
 cd Backend && npm run dev      # → nodemon server.js on PORT env var
+cd Backend && npm test         # → Jest + Supertest
 
 # Frontend
 cd Frontend && npm run dev     # → Vite dev server on localhost:5173
@@ -356,9 +361,9 @@ cd Frontend && npm run dev     # → Vite dev server on localhost:5173
 
 1. **[RESOLVED] Socket.io streaming** — Now fully wired. Real-time token streaming and intermediate tool-calling thinking logs are supported via hybrid HTTP + Socket.io integration.
 2. **`chatMessageController`** passes the raw DB message array to `generateResponse()`; messages have `{ content, role }` not the initial string body — `ai.service.js` correctly handles this.
-3. **Auth controller is very large** (`63 KB`) — covers register, login, email verification (OTP + link), forgot/reset password, auto-verify, getMe, logout.
+3. **[RESOLVED] Auth controller** is split by flow; OTP logic lives in `otp.service.js` and emails in `templates/email.template.js`.
 4. **`chat.slice.js` message structure inconsistency**: new messages optimistically pushed as `{ message, role }` but DB-loaded messages have `{ content, role }` — the `Chat.jsx` renders using `msg.content` so optimistic messages may display incorrectly after refresh (fixed by full fetch on re-load).
-5. **CORS is hardcoded** to `localhost:5173` (backend) and `localhost:3000` (socket client) — needs env-based config for production.
+5. **[RESOLVED] CORS and redirects** use `FRONTEND_URL` (defaults to `http://localhost:5173`).
 6. **Token blacklist TTL**: Redis `blacklist:<token>` keys have no explicit TTL — ideally should match JWT expiry.
 7. **`package.json` name** on backend is `"perplexity"` (leftover from project start).
 

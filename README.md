@@ -395,8 +395,8 @@ GOOGLE_USER=your_operational_address@gmail.com
 GOOGLE_APP_PASSWORD=your_16_digit_google_app_password
 
 # Google OAuth 2.0 (Optional)
-GOOGLE_CLIENT_ID=your_oauth_client_id.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=your_oauth_client_secret
+GOOGLE_AUTH_CLIENT_ID=your_oauth_client_id.apps.googleusercontent.com
+GOOGLE_AUTH_CLIENT_SECRET=your_oauth_client_secret
 ```
 
 ---
@@ -418,6 +418,9 @@ npm run dev
 
 #### Option B: Cloud-Native Kubernetes Dev Pipeline (Skaffold)
 ```bash
+# First time, and after every change to Backend/.env: create the cluster secrets
+./k8s/create-secrets.sh
+
 # Launch hot-reload development loop inside your active Kubernetes cluster
 skaffold dev
 ```
@@ -711,7 +714,8 @@ JIGYAZA/
 │   ├── backend-deployment.yml                # Pod specs, container resources, probes & env bindings
 │   ├── backend-service.yml                   # ClusterIP service definition
 │   ├── ingress.yml                           # Nginx ingress routing rules
-│   └── secrets.yml                           # Kubernetes Secret declarations (git-ignored)
+│   ├── secrets.example.yml                   # Names and keys of the secrets the backend needs
+│   └── create-secrets.sh                     # Creates the secrets from Backend/.env (kubectl create secret)
 ├── skaffold.yml                              # Skaffold v4 development hot-reload configuration
 │
 ├── Backend/                                  # Express 5 REST API & WebSocket Microservice
@@ -726,7 +730,10 @@ JIGYAZA/
 │       │   ├── dgCache.js                    # ioredis client initialization & event listeners
 │       │   └── passport.js                   # Google OAuth 2.0 strategy configuration
 │       ├── controller/
-│       │   ├── authController.js             # Auth business logic (Register, Login, OTP, OAuth)
+│       │   ├── authController.js             # Register, login, getMe, logout
+│       │   ├── verifyController.js           # Email link, OTP verification, resend
+│       │   ├── passwordController.js         # Forgot, reset and create password
+│       │   ├── googleController.js           # Google OAuth callback
 │       │   └── chatController.js             # Chat CRUD, streaming pipeline & socket dispatch
 │       ├── middleware/
 │       │   ├── auth.middleware.js            # JWT & Redis blacklist verification guard

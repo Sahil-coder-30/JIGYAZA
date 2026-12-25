@@ -5,6 +5,11 @@ import redis from "./src/config/dgCache.js";
 import http from 'http';
 import { initSocket } from "./src/sockets/server.socket.js";
 
+if (!process.env.JWT_SECRET) {
+  console.error("JWT_SECRET is not set. Add it to the environment before starting the server.");
+  process.exit(1);
+}
+
 connectToDb();
 
 const httpServer = http.createServer(app);

@@ -6,7 +6,7 @@ const registerChecks = [
     .isString()
     .isLength({ min: 3 })
     .withMessage("username must be at least 3 characters long"),
-  body("email").trim().isEmail().withMessage("a valid email is required"),
+  body("email").trim().toLowerCase().isEmail().withMessage("a valid email is required"),
   body("password")
   .notEmpty()
   .withMessage("Password is required")

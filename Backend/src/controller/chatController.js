@@ -1,13 +1,20 @@
 import { createChatTitle, generateResponse, generateStreamResponse } from "../services/ai.service.js";
 import chatModel from "../models/chat.model.js";
 import messageModel from "../models/message.model.js";
-import { getId } from "../sockets/server.socket.js";
+import { getId, isUserSocket } from "../sockets/server.socket.js";
 import mongoose from "mongoose";
 
 export const chatMessageController = async (req, res, next) => {
   const { messages, chatId, socketId } = req.body;
 
   try {
+    // The stream may only go to a socket that belongs to the logged in user
+    if (socketId && !isUserSocket(socketId, req.user.id)) {
+      return res
+        .status(403)
+        .json({ message: "Socket connection is not valid for this user." });
+    }
+
     let chat;
     let targetChatId = chatId;
     let title;
@@ -17,7 +24,7 @@ export const chatMessageController = async (req, res, next) => {
       chat = await chatModel.create({ user: req.user.id, title });
       targetChatId = chat._id;
     } else {
-      chat = await chatModel.findById(targetChatId);
+      chat = await chatModel.findOne({ _id: targetChatId, user: req.user.id });
       if (!chat) {
         return res
           .status(404)
@@ -174,7 +181,7 @@ export const allMessagesofChat = async (req, res, next) => {
         message: "No such chat exist...",
       });
     }
-    const allMessage = await messageModel.find({ chat : chatId });
+    const allMessage = await messageModel.find({ chat : chatId }).sort({ createdAt : 1 });
     return res.status(201).json({
       message: "all messages retrived ...",
       allMessage
@@ -185,25 +192,27 @@ export const allMessagesofChat = async (req, res, next) => {
 };
 
 export const deleteChat = async (req , res , next) =>{
-  const {chatId} = req.params;
-  console.log(chatId , req.user.id);
-  
-  
-  const chat = await chatModel.findOneAndDelete({
-    _id : chatId,
-    user : req.user.id
-  });
-  await messageModel.deleteMany({
-    chat : chatId
-  });
-  if(!chat){
-    return res.status(400).json({
-      message : 'No such chat found ...'
+  try {
+    const {chatId} = req.params;
+
+    const chat = await chatModel.findOneAndDelete({
+      _id : chatId,
+      user : req.user.id
+    });
+    if(!chat){
+      return res.status(400).json({
+        message : 'No such chat found ...'
+      })
+    }
+    // Only reached when the chat belongs to this user
+    await messageModel.deleteMany({
+      chat : chatId
+    });
+
+    return res.status(201).json({
+      message : "Deleted the chat from the chat Model..."
     })
+  } catch (error) {
+    next(error);
   }
-
-  return res.status(201).json({
-    message : "Deleted the chat from the chat Model..."
-  })
 }
-

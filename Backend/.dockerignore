@@ -1,2 +1,8 @@
 node_modules
 .env
+.env.*
+tests
+coverage
+scratch
+*.md
+.DS_Store

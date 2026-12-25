@@ -9,14 +9,24 @@ build:
       context: Backend
       docker:
         dockerfile: dockerfile
-        sync:
-          infer:
-            - "*.js"
-            - "package.json"
+        target: production
+      sync:
+        infer:
+          - "**/*.js"
 
+# Secrets are not listed here. Create them once with ./k8s/create-secrets.sh
 manifests:
   rawYaml:
     - k8s/backend-deployment.yml
     - k8s/backend-service.yml
     - k8s/ingress.yml
-    - k8s/secrets.yml
+
+# `skaffold dev` uses the nodemon image, every other command uses the production image
+profiles:
+  - name: dev
+    activation:
+      - command: dev
+    patches:
+      - op: replace
+        path: /build/artifacts/0/docker/target
+        value: dev

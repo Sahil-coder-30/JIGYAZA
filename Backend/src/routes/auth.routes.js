@@ -3,33 +3,40 @@ import passport from "passport";
 import {
   authRegisterController,
   authLoginController,
-  authVerifyController,
   authGetMeController,
+  authLogoutController
+} from "../controller/authController.js";
+import {
+  authVerifyController,
   authVerifyOtpController,
   authResendOtpController,
+  authCheckAutoVerifyController
+} from "../controller/verifyController.js";
+import {
   authForgetPasswordController,
   authResetPasswordController,
-  authCheckAutoVerifyController,
-  authLogoutController,
-  googleCallbackController,
   sendCreatePasswordOtpController,
   createPasswordController
-} from "../controller/authController.js";
+} from "../controller/passwordController.js";
+import { googleCallbackController } from "../controller/googleController.js";
 import { registerValidator } from "../validators/registerValidator.js";
 import { identifyUser } from "../middleware/auth.middleware.js";
 import { loginValidator } from "../validators/loginValidator.js";
+import { emailValidator } from "../validators/emailValidator.js";
+import { authLimiter, autoVerifyLimiter, otpEmailLimiter } from "../middleware/rateLimiter.js";
+import { FRONTEND_URL } from "../config/urls.js";
 
 const authRouter = express.Router();
 
-authRouter.post("/register", registerValidator, authRegisterController);
-authRouter.post("/login", loginValidator, authLoginController);
-authRouter.get("/verify", authVerifyController);
+authRouter.post("/register", authLimiter("register"), registerValidator, authRegisterController);
+authRouter.post("/login", authLimiter("login"), loginValidator, authLoginController);
+authRouter.get("/verify", authLimiter("verify"), authVerifyController);
 authRouter.get("/getMe", identifyUser, authGetMeController);
-authRouter.post("/verify-otp", authVerifyOtpController);
-authRouter.post("/resend-otp", authResendOtpController); // Reuse OTP controller for resending
-authRouter.post("/forget-password", authForgetPasswordController);
-authRouter.post("/reset-password", authResetPasswordController);
-authRouter.post("/auto-verify", authCheckAutoVerifyController);
+authRouter.post("/verify-otp", authLimiter("verify-otp"), emailValidator, authVerifyOtpController);
+authRouter.post("/resend-otp", authLimiter("resend-otp"), emailValidator, otpEmailLimiter("resend-otp"), authResendOtpController);
+authRouter.post("/forget-password", authLimiter("forget-password"), emailValidator, otpEmailLimiter("forget-password"), authForgetPasswordController);
+authRouter.post("/reset-password", authLimiter("reset-password"), emailValidator, authResetPasswordController);
+authRouter.post("/auto-verify", autoVerifyLimiter, emailValidator, authCheckAutoVerifyController);
 authRouter.get("/logout" , identifyUser , authLogoutController);
 authRouter.post("/logout" , identifyUser , authLogoutController);
 
@@ -47,11 +54,11 @@ authRouter.get(
         const errMsg = err.message === "email_has_password"
           ? "This email is registered with a password. Please sign in with your email and password."
           : err.message || "Google authentication failed";
-        return res.redirect(`http://localhost:5173/login?error=${encodeURIComponent(errMsg)}`);
+        return res.redirect(`${FRONTEND_URL}/login?error=${encodeURIComponent(errMsg)}`);
       }
       if (!user) {
         const errMsg = (info && info.message) || "Google authentication failed";
-        return res.redirect(`http://localhost:5173/login?error=${encodeURIComponent(errMsg)}`);
+        return res.redirect(`${FRONTEND_URL}/login?error=${encodeURIComponent(errMsg)}`);
       }
       req.user = user;
       next();
@@ -61,7 +68,7 @@ authRouter.get(
 );
 
 // Password creation routes for accounts without a password (e.g. Google OAuth signups)
-authRouter.post("/send-create-password-otp", sendCreatePasswordOtpController);
-authRouter.post("/create-password", createPasswordController);
+authRouter.post("/send-create-password-otp", authLimiter("send-create-password-otp"), emailValidator, otpEmailLimiter("send-create-password-otp"), sendCreatePasswordOtpController);
+authRouter.post("/create-password", authLimiter("create-password"), emailValidator, createPasswordController);
 
 export default authRouter;

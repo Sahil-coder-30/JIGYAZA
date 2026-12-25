@@ -4,7 +4,8 @@ const chatSchema = new mongoose.Schema({
     user : {
         type : mongoose.Schema.Types.ObjectId,
         ref : "user",
-        reqired : true
+        required : true,
+        index : true
     },
     title : {
         type : String,

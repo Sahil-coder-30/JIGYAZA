@@ -16,6 +16,8 @@ export const identifyUser =async  (req, res, next) => {
   }
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    // Email verification tokens carry a purpose and must not work as a login token
+    if (decoded.purpose) throw new Error("Not a login token");
     req.user = decoded;
     next();
   } catch (error) {

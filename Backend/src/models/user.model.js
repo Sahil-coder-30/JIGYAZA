@@ -13,6 +13,8 @@ const userSchema = new mongoose.Schema(
     email: {
       type: String,
       required: [true, "email is required to create a user..."],
+      lowercase: true,
+      trim: true,
       unique: true,
     },
     password: {
